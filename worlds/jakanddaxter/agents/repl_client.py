@@ -8,13 +8,12 @@ from dataclasses import dataclass
 from queue import Queue
 from typing import Callable
 
-from PyMemoryEditor import OpenProcess, PyMemoryEditorError
+from PyMemoryEditor import OpenProcess, ProcessNotFoundError, ProcessIDNotExistsError, ClosedProcess
 
 import asyncio
 from asyncio import StreamReader, StreamWriter, Lock
 
 from NetUtils import NetworkItem
-from .utils import user_data_path
 from ..game_id import jak1_id, jak1_max, jak1_gk, jak1_goalc
 from ..items import item_table, trap_item_table
 from ..locs import (
@@ -66,8 +65,8 @@ class JakAndDaxterReplClient:
 
     # The REPL client needs the REPL/compiler process running, but that process
     # also needs the game running. Therefore, the REPL client needs both running.
-    gk_process: OpenProcess | None = None
-    goalc_process: OpenProcess | None = None
+    gk_process: OpenProcess = None
+    goalc_process: OpenProcess = None
 
     item_inbox: dict[int, NetworkItem] = {}
     inbox_index = 0
@@ -102,8 +101,10 @@ class JakAndDaxterReplClient:
 
         if self.connected:
             try:
-                OpenProcess(name=jak1_gk)
-            except PyMemoryEditorError as e:
+                # TODO - When PyMemoryEditor issue #15 is resolved, swap out this line for the commented one.
+                # self.gk_process.read_process_memory(0, bytes, 1)  # Ping to see if it's alive.
+                OpenProcess(process_name=jak1_gk)
+            except (ProcessNotFoundError, ProcessIDNotExistsError, ClosedProcess):
                 msg = (f"Error reading game memory! (Did the game crash?)\n"
                        f"Please close all open windows and reopen the Jak and Daxter Client "
                        f"from the Archipelago Launcher.\n"
@@ -113,11 +114,12 @@ class JakAndDaxterReplClient:
                        f"   Then click Advanced > Open REPL.\n"
                        f"   Then close and reopen the Jak and Daxter Client from the Archipelago Launcher.")
                 self.log_error(logger, msg)
-                logger.error(e)
                 self.connected = False
             try:
-                OpenProcess(name=jak1_goalc)
-            except PyMemoryEditorError as e:
+                # TODO - When PyMemoryEditor issue #15 is resolved, swap out this line for the commented one.
+                # self.goalc_process.read_process_memory(0, bytes, 1)  # Ping to see if it's alive.
+                OpenProcess(process_name=jak1_goalc)
+            except (ProcessNotFoundError, ProcessIDNotExistsError, ClosedProcess):
                 msg = (f"Error sending data to compiler! (Did the compiler crash?)\n"
                        f"Please close all open windows and reopen the Jak and Daxter Client "
                        f"from the Archipelago Launcher.\n"
@@ -127,7 +129,6 @@ class JakAndDaxterReplClient:
                        f"   Then click Advanced > Open REPL.\n"
                        f"   Then close and reopen the Jak and Daxter Client from the Archipelago Launcher.")
                 self.log_error(logger, msg)
-                logger.error(e)
                 self.connected = False
         else:
             return
@@ -179,19 +180,17 @@ class JakAndDaxterReplClient:
 
     async def connect(self):
         try:
-            self.gk_process = OpenProcess(name=jak1_gk)  # The GOAL Kernel
+            self.gk_process = OpenProcess(process_name=jak1_gk)  # The GOAL Kernel
             logger.debug("Found the gk process: " + str(self.gk_process.pid))
-        except PyMemoryEditorError as e:
+        except ProcessNotFoundError:
             self.log_error(logger, "Could not find the game process.")
-            logger.error(e)
             return
 
         try:
-            self.goalc_process = OpenProcess(name=jak1_goalc)  # The GOAL Compiler and REPL
+            self.goalc_process = OpenProcess(process_name=jak1_goalc)  # The GOAL Compiler and REPL
             logger.debug("Found the goalc process: " + str(self.goalc_process.pid))
-        except PyMemoryEditorError as e:
+        except ProcessNotFoundError:
             self.log_error(logger, "Could not find the compiler process.")
-            logger.error(e)
             return
 
         try:
@@ -281,14 +280,12 @@ class JakAndDaxterReplClient:
     # - It must be a valid character from the ALLOWED_CHARACTERS list.
     # - All lowercase letters must be uppercase.
     # - It must be wrapped in double quotes (for the REPL command).
-    # - Single quotes must be replaced - GOAL uses invisible ASCII character 0x12.
-    # - Double quotes must be prepended with a backslash to escape it.
+    # - Apostrophes must be handled specially - GOAL uses invisible ASCII character 0x12.
     # I also only allotted 32 bytes to each string in OpenGOAL, so we must truncate.
     @staticmethod
     def sanitize_game_text(text: str) -> str:
         result = "".join([c if c in ALLOWED_CHARACTERS else "?" for c in text[:32]]).upper()
         result = result.replace("'", "\\c12")
-        result = result.replace("\"", "\\\"")
         return f"\"{result}\""
 
     # Like sanitize_game_text, but the settings file will NOT allow any whitespace in the slot_name or slot_seed data.
@@ -505,7 +502,7 @@ class JakAndDaxterReplClient:
         return ok
 
     async def save_data(self):
-        with open(user_data_path("jakanddaxter_item_inbox.json"), "w+") as f:
+        with open("jakanddaxter_item_inbox.json", "w+") as f:
             dump = {
                 "inbox_index": self.inbox_index,
                 "item_inbox": [{
@@ -520,7 +517,7 @@ class JakAndDaxterReplClient:
 
     def load_data(self):
         try:
-            with open(user_data_path("jakanddaxter_item_inbox.json"), "r") as f:
+            with open("jakanddaxter_item_inbox.json", "r") as f:
                 load = json.load(f)
                 self.inbox_index = load["inbox_index"]
                 self.item_inbox = {k: NetworkItem(

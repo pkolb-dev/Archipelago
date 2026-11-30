@@ -407,12 +407,11 @@ function update_player(index)
     --player.print(serpent.block(data['pending_samples']))
     local stack = {}
 
-    local quality = "{{ free_sample_quality_name }}"
     for name, count in pairs(samples) do
         stack.name = name
         stack.count = count
         if script.active_mods["quality"] then
-            stack.quality = quality
+            stack.quality = "{{ free_sample_quality_name }}"
         end
         if prototypes.item[name] then
             if character.can_insert(stack) then
@@ -421,7 +420,7 @@ function update_player(index)
                 sent = 0
             end
             if sent > 0 then
-                player.print({"archipelago.receive-sample-item", sent, "[item=" .. name .. ",quality="..quality.."]"})
+                player.print({"archipelago.receive-sample-item", sent, "[item=" .. name .. ",quality="..stack.quality.."]"})
                 data.suppress_full_inventory_message = false
             end
             if sent ~= count then               -- Couldn't full send.
@@ -435,7 +434,7 @@ function update_player(index)
                 samples[name] = nil             -- Remove from the list
             end
         else
-            player.print({"archipelago.sample-error", count, name})
+            player.print({"archipelago.sample-inventory-full", count, name})
             samples[name] = nil
         end
     end
@@ -843,7 +842,7 @@ commands.add_command("ap-deathlink", "Kill all players", function(call)
     local force = game.forces["player"]
     local source = call.parameter or "Archipelago"
     kill_players(force)
-    game.print({"archipelago.death-link",source})
+    game.print("Death was granted by " .. source)
 end)
 
 commands.add_command("ap-energylink", "Used by the Archipelago client to manage Energy Link", function(call)

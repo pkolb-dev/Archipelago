@@ -23,8 +23,6 @@
 *.gb
 *.gbc
 *.gba
-*.nds
-*.iso
 *.wixobj
 *.lck
 *.db3
@@ -65,7 +63,6 @@ Output Logs/
 /setup.ini
 /installdelete.iss
 /data/user.kv
-/data/jak1/
 /datapackage
 /datapackage_export.json
 /custom_worlds
