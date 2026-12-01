@@ -18,7 +18,7 @@ lavitz_additions_table: Dict[str, LegendOfDragoonItemData] = {
     "Lavitz Harpoon": LegendOfDragoonItemData(ItemCategory.ADDITION, 108_30010, IC.progression),
     "Lavitz Spinning Cane": LegendOfDragoonItemData(ItemCategory.ADDITION, 108_30011, IC.progression),
     "Lavitz Rod Typhoon": LegendOfDragoonItemData(ItemCategory.ADDITION, 108_30012, IC.progression),
-    "Lavitz Gust Of Wind Dance": LegendOfDragoonItemData(ItemCategory.ADDITION, 108_30013, IC.progression),
+    "Lavitz Gust of Wind Dance": LegendOfDragoonItemData(ItemCategory.ADDITION, 108_30013, IC.progression),
     "Lavitz Flower Storm": LegendOfDragoonItemData(ItemCategory.ADDITION, 108_30014, IC.progression),
 }
 
@@ -44,7 +44,7 @@ albert_additions_table: Dict[str, LegendOfDragoonItemData] = {
     "Albert Harpoon": LegendOfDragoonItemData(ItemCategory.ADDITION, 108_30028, IC.progression),
     "Albert Spinning Cane": LegendOfDragoonItemData(ItemCategory.ADDITION, 108_30029, IC.progression),
     "Albert Rod Typhoon": LegendOfDragoonItemData(ItemCategory.ADDITION, 108_30030, IC.progression),
-    "Albert Gust Of Wind Dance": LegendOfDragoonItemData(ItemCategory.ADDITION, 108_30031, IC.progression),
+    "Albert Gust of Wind Dance": LegendOfDragoonItemData(ItemCategory.ADDITION, 108_30031, IC.progression),
     "Albert Flower Storm": LegendOfDragoonItemData(ItemCategory.ADDITION, 108_30032, IC.progression),
 }
 
@@ -105,12 +105,12 @@ chapter_addition_order: dict[int, list[str]] = {
         "Lavitz Harpoon",
         "Lavitz Spinning Cane",
         "Lavitz Rod Typhoon",
-        "Lavitz Gust Of Wind Dance",
+        "Lavitz Gust of Wind Dance",
         "Lavitz Flower Storm",
         "Albert Harpoon",
         "Albert Spinning Cane",
         "Albert Rod Typhoon",
-        "Albert Gust Of Wind Dance",
+        "Albert Gust of Wind Dance",
         "Albert Flower Storm",
         "Haschel Double Punch",
         "Haschel Ferry of Styx"

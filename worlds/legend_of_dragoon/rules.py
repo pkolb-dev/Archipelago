@@ -334,10 +334,10 @@ def set_chapter_one_addition_unlock_rules(world):
     rose_more_more = world.get_location("Rose - More and More Unlock")
     lavitz_spinning_cane = world.get_location("Lavitz - Spinning Cane Unlock")
     lavitz_rod_typhoon = world.get_location("Lavitz - Rod Typhoon Unlock")
-    lavitz_gust_of_wind_dance = world.get_location("Lavitz - Gust Of Wind Dance Unlock")
+    lavitz_gust_of_wind_dance = world.get_location("Lavitz - Gust of Wind Dance Unlock")
     albert_spinning_cane = world.get_location("Albert - Spinning Cane Unlock")
     albert_rod_typhoon = world.get_location("Albert - Rod Typhoon Unlock")
-    albert_gust_of_wind_dance = world.get_location("Albert - Gust Of Wind Dance Unlock")
+    albert_gust_of_wind_dance = world.get_location("Albert - Gust of Wind Dance Unlock")
     haschel_ferry_of_styx = world.get_location("Haschel - Ferry of Styx Unlock")
 
     world.set_rule(dart_burning_rush, Has("Kongol 1"))
@@ -413,10 +413,10 @@ def set_chapter_four_addition_unlock_rules(world):
     elif world.options.addition_randomizer == world.options.addition_randomizer.option_shuffled:
         world.set_rule(lavitz_blossom_storm,
                        HasAll("Lavitz Harpoon", "Lavitz Spinning Cane", "Lavitz Rod Typhoon",
-                              "Lavitz Gust Of Wind Dance", "Grand Jewel"))
+                              "Lavitz Gust of Wind Dance", "Grand Jewel"))
         world.set_rule(albert_blossom_storm,
                        HasAll(
-                           "Albert Harpoon", "Albert Spinning Cane", "Albert Rod Typhoon", "Albert Gust Of Wind Dance",
+                           "Albert Harpoon", "Albert Spinning Cane", "Albert Rod Typhoon", "Albert Gust of Wind Dance",
                            "Grand Jewel"))
         world.set_rule(demons_dance,
                        HasAll("Rose Whip Smack", "Rose More and More", "Rose Hard Blade", "Grand Jewel"))

@@ -22,7 +22,7 @@ lavitz_additions_table = dict.fromkeys([
     "Harpoon",
     "Spinning Cane",
     "Rod Typhoon",
-    "Gust Of Wind Dance",
+    "Gust of Wind Dance",
     "Flower Storm"
 ])
 
@@ -41,7 +41,7 @@ albert_additions_table = dict.fromkeys([
     "Harpoon",
     "Spinning Cane",
     "Rod Typhoon",
-    "Gust Of Wind Dance",
+    "Gust of Wind Dance",
     "Flower Storm"
 ])
 
@@ -91,10 +91,10 @@ chapter_unlock_order: dict[int, list[str]] = {
         "Rose - More and More Unlock",
         "Lavitz - Spinning Cane Unlock",
         "Lavitz - Rod Typhoon Unlock",
-        "Lavitz - Gust Of Wind Dance Unlock",
+        "Lavitz - Gust of Wind Dance Unlock",
         "Albert - Spinning Cane Unlock",
         "Albert - Rod Typhoon Unlock",
-        "Albert - Gust Of Wind Dance Unlock",
+        "Albert - Gust of Wind Dance Unlock",
         "Haschel - Ferry of Styx Unlock",
     ],
     2: [
