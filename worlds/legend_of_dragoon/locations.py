@@ -270,10 +270,24 @@ def create_chapter_two_locations(world):
                                               LegendOfDragoonLocation)
     home_of_giganto.add_locations(get_locations_by_category_with_ids("Home of Giganto"), LegendOfDragoonLocation)
     queen_fury.add_locations(get_locations_by_category_with_ids("Queen Fury"), LegendOfDragoonLocation)
-    phantom_ship.add_locations(get_locations_by_category_with_ids("Phantom Ship"), LegendOfDragoonLocation)
     lidiera.add_locations(get_locations_by_category_with_ids("Lidiera"), LegendOfDragoonLocation)
     underwater_cavern.add_locations(get_locations_by_category_with_ids("Underwater Cavern"), LegendOfDragoonLocation)
     fueno.add_locations(get_locations_by_category_with_ids("Fueno"), LegendOfDragoonLocation)
+
+    phantom_ship_locations = {}
+    for name, id in get_locations_by_category_with_ids("Phantom Ship").items():
+        loc = LegendOfDragoonLocation(world.player, name, LOCATION_NAME_TO_ID[name], phantom_ship)
+        if "Phantom Ship - Chest Puzzle Level 1" not in name:
+            phantom_ship.locations.append(loc)
+            continue
+
+        if world.options.include_ship_puzzle_chest:
+            phantom_ship_locations.update({name: id})
+        else:
+            loc.progress_type = LocationProgressType.EXCLUDED
+            phantom_ship.locations.append(loc)
+
+    phantom_ship.add_locations(phantom_ship_locations, LegendOfDragoonLocation)
 
 
 def create_chapter_three_locations(world):
