@@ -140,6 +140,14 @@ class IncludeFaust(Toggle):
     default = False
 
 
+class IncludePhantomShipPuzzleChest(Toggle):
+    """
+    Allow the puzzle chest to have non-filler items
+    """
+    display_name = "Include Phantom Ship Puzzle Chest"
+    default = False
+
+
 class StartingCharacter(TextChoice):
     """
     Choose which character to start with
@@ -191,6 +199,7 @@ class LegendOfDragoonOptions(PerGameCommonOptions):
     starting_character: StartingCharacter
     enable_lloyd: EnableLloyd
     include_faust: IncludeFaust
+    include_ship_puzzle_chest: IncludePhantomShipPuzzleChest
 
 
 option_groups = [
@@ -199,7 +208,7 @@ option_groups = [
     ], False),
     OptionGroup("Addition Settings", [
         AdditionRandomization,
-    ]),
+    ], False),
     OptionGroup("Rando Options", [
         AllowRepeatConsumables,
         DeathLink,
@@ -207,7 +216,7 @@ option_groups = [
     OptionGroup("Dragoon Magic Settings", [
         DragoonMagicRandomization,
         DragoonMagicLocations,
-    ]),
+    ], False),
     OptionGroup("Shopsanity", [
         Shopsanity,
         MinimumShopPrice,
@@ -217,7 +226,11 @@ option_groups = [
     ], False),
     OptionGroup("Starting Choices", [
         StartingCharacter
-    ])
+    ]),
+    OptionGroup("Optional Locations", [
+        IncludeFaust,
+        IncludePhantomShipPuzzleChest,
+    ], False)
 ]
 option_presets = {
 
