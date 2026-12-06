@@ -78,6 +78,9 @@ def set_chapter_one_entrance_rules(world):
     world.set_rule(dragons_nest_to_shrine_of_shirley,
                    HasAll("Life Water", "Water Bottle"))
 
+    dragons_nest_to_lohan = world.get_entrance("Dragon's Nest to Lohan")
+    world.set_rule(dragons_nest_to_lohan, Has("Greham"))
+
     forest_to_kazas = world.get_entrance("Forest to Kazas")
     world.set_rule(forest_to_kazas, Has("Fruegel 2"))
 
@@ -222,6 +225,9 @@ def set_chapter_one_rules(world):
     urobolus_event = world.get_location("Defeat Urobolus")
     world.set_rule(prairie_chest_1, HasAll("Fruegel 1", "Axe from the Shack"))
     world.set_rule(urobolus_event, HasAll("Fruegel 1", "Axe from the Shack"))
+
+    life_water = world.get_location("Life Water")
+    world.set_rule(life_water, HasAll("Greham", "Water Bottle"))
 
     gorgaga = world.get_location("Gorgaga")
     serfius = world.get_location("Serfius")
