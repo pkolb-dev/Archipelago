@@ -82,6 +82,7 @@ all_magic_locations_table: Dict[str, LegendOfDragoonLocationData] = {
     **meru_magic_unlocks_table,
     **kongol_magic_unlocks_table,
     **miranda_magic_unlocks_table,
+    **lloyd_magic_unlocks_table,
 }
 
 all_character_magic_unlocks_table: Dict[str, Dict[str, LegendOfDragoonLocationData]] = {
