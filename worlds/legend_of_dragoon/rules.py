@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from rule_builder.rules import Has, HasAll
 from .loc.additions import all_character_unlocks_table
+from .locations import get_locations_by_category_with_ids
 from .options import CompletionCondition, AdditionRandomization
 from .regions import visualize_world
 
@@ -243,6 +244,17 @@ def set_chapter_one_rules(world):
     lloyd_1_event = world.get_location("Lose to Lloyd")
     world.set_rule(lloyd_1_event, HasAll("Shirley", "Dart"))
 
+    for name, loc_id in get_locations_by_category_with_ids("Black Castle").items():
+        non_magic_oil_names = [
+            "Black Castle - Chest in Guardroom",
+            "Black Castle - Chest by Front Gate (E)",
+            "Black Castle - Chest by Front Gate (W)",
+        ]
+        loc = world.get_location(name)
+        if name in non_magic_oil_names:
+            continue
+
+        world.set_rule(loc, Has("Magic Oil"))
     kongol_2 = world.get_location("Kongol 2")
     kongol_2_event = world.get_location("Defeat Kongol 2")
     world.set_rule(kongol_2,
