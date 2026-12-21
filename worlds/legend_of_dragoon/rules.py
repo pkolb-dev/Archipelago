@@ -273,8 +273,15 @@ def set_chapter_two_rules(world):
     if goal == CompletionCondition.option_chapter_1:
         return
 
-    ghost_commander = world.get_location("Ghost Commander")
-    world.set_rule(ghost_commander, Has("Key to Ship"))
+    key_to_ship_phantom_ship_locs = [
+        "Ghost Commander",
+        "Phantom Ship - Chest in Locked Room",
+        "Phantom Ship - Chest after Ghost Commander"
+    ]
+
+    for name in key_to_ship_phantom_ship_locs:
+        loc = world.get_location(name)
+        world.set_rule(loc, Has("Key to Ship"))
 
     lenus_1 = world.get_location("Lenus 1")
     world.set_rule(lenus_1, HasAll("Gehrich", "Pass for Valley"))
