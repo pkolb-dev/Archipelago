@@ -13,7 +13,7 @@ goods_location_table: Dict[str, LegendOfDragoonLocationData] = {
     # "Divine Dragoon Spirit": LegendOfDragoonLocationData("Moon That Never Sets", 108_80008, "Good"),
     "Prison Key": LegendOfDragoonLocationData("Hellena Prison 01", 108_80011, "Good"),
     "Axe from the Shack": LegendOfDragoonLocationData("Prairie", 108_80012, "Good"),
-    "Good Spirits": LegendOfDragoonLocationData("Bale", 108_80013, "Good"),
+    # "Good Spirits": LegendOfDragoonLocationData("Bale", 108_80013, "Good"),
     "Water Bottle": LegendOfDragoonLocationData("Lohan", 108_80015, "Good"),
     "Life Water": LegendOfDragoonLocationData("Dragon's Nest", 108_80016, "Good"),
     # "Magic Oil": LegendOfDragoonLocationData("Black Castle", 108_80017, "Good"),

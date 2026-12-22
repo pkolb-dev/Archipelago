@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from rule_builder.rules import Has, HasAll
+from rule_builder.rules import Has, HasAll, CanReachLocation
 from .loc.additions import all_character_unlocks_table
+from .locations import get_locations_by_category_with_ids
 from .options import CompletionCondition, AdditionRandomization
 from .regions import visualize_world
 
@@ -78,6 +79,9 @@ def set_chapter_one_entrance_rules(world):
     world.set_rule(dragons_nest_to_shrine_of_shirley,
                    HasAll("Life Water", "Water Bottle"))
 
+    dragons_nest_to_lohan = world.get_entrance("Dragon's Nest to Lohan")
+    world.set_rule(dragons_nest_to_lohan, Has("Greham"))
+
     forest_to_kazas = world.get_entrance("Forest to Kazas")
     world.set_rule(forest_to_kazas, Has("Fruegel 2"))
 
@@ -144,7 +148,7 @@ def set_chapter_four_entrance_rules(world):
     world.set_rule(mayfil_to_divine_tree, Has("Zackwell"))
 
     divine_tree_to_moon_that_never_sets = world.get_entrance("Divine Tree to Moon That Never Sets")
-    world.set_rule(divine_tree_to_moon_that_never_sets, Has("Imago"))
+    world.set_rule(divine_tree_to_moon_that_never_sets, HasAll("Imago"))
 
 
 def set_addition_entrance_rules(world) -> None:
@@ -223,6 +227,9 @@ def set_chapter_one_rules(world):
     world.set_rule(prairie_chest_1, HasAll("Fruegel 1", "Axe from the Shack"))
     world.set_rule(urobolus_event, HasAll("Fruegel 1", "Axe from the Shack"))
 
+    life_water = world.get_location("Life Water")
+    world.set_rule(life_water, HasAll("Greham", "Water Bottle"))
+
     gorgaga = world.get_location("Gorgaga")
     serfius = world.get_location("Serfius")
     atlow = world.get_location("Atlow")
@@ -237,6 +244,17 @@ def set_chapter_one_rules(world):
     lloyd_1_event = world.get_location("Lose to Lloyd")
     world.set_rule(lloyd_1_event, HasAll("Shirley", "Dart"))
 
+    for name, loc_id in get_locations_by_category_with_ids("Black Castle").items():
+        non_magic_oil_names = [
+            "Black Castle - Chest in Guardroom",
+            "Black Castle - Chest by Front Gate (E)",
+            "Black Castle - Chest by Front Gate (W)",
+        ]
+        loc = world.get_location(name)
+        if name in non_magic_oil_names:
+            continue
+
+        world.set_rule(loc, Has("Magic Oil"))
     kongol_2 = world.get_location("Kongol 2")
     kongol_2_event = world.get_location("Defeat Kongol 2")
     world.set_rule(kongol_2,
@@ -255,8 +273,15 @@ def set_chapter_two_rules(world):
     if goal == CompletionCondition.option_chapter_1:
         return
 
-    ghost_commander = world.get_location("Ghost Commander")
-    world.set_rule(ghost_commander, Has("Key to Ship"))
+    key_to_ship_phantom_ship_locs = [
+        "Ghost Commander",
+        "Phantom Ship - Chest in Locked Room",
+        "Phantom Ship - Chest after Ghost Commander"
+    ]
+
+    for name in key_to_ship_phantom_ship_locs:
+        loc = world.get_location(name)
+        world.set_rule(loc, Has("Key to Ship"))
 
     lenus_1 = world.get_location("Lenus 1")
     world.set_rule(lenus_1, HasAll("Gehrich", "Pass for Valley"))
@@ -276,22 +301,40 @@ def set_chapter_four_rules(world):
     k_s_v = world.get_location("Kubila, Vector, and Selebus")
     world.set_rule(k_s_v, HasAll("Law Making License", "Law Launching License"))
 
-    death_rose = world.get_location("Death Rose")
-    claire = world.get_location("Claire")
-    indora = world.get_location("Indora")
-    dark_doel = world.get_location("Dark Doel")
-    archangel = world.get_location("Archangel")
-    michael = world.get_location("Michael")
+    for name, loc_id in get_locations_by_category_with_ids("Moon That Never Sets").items():
+        accessible_loc_names = [
+            "Moon That Never Sets - Chest by Tree in Grassland",
+        ]
 
-    world.set_rule(death_rose, Has("Miranda"))
-    world.set_rule(claire, Has("Haschel"))
-    world.set_rule(indora, Has("Kongol"))
-    world.set_rule(dark_doel, Has("Albert"))
-    world.set_rule(archangel, Has("Meru"))
-    world.set_rule(michael, Has("Rose"))
+        if name in accessible_loc_names:
+            continue
+
+        loc = world.get_location(name)
+        moon_rule = Has("Miranda")
+        if name == "Claire":
+            moon_rule &= Has("Haschel")
+        elif name == "Indora":
+            moon_rule &= Has("Kongol")
+        elif name == "Dark Doel":
+            moon_rule &= Has("Albert")
+        elif name == "Archangel":
+            moon_rule &= Has("Meru")
+        elif name == "Michael":
+            moon_rule &= HasAll("Dart", "Rose")
+        world.set_rule(loc, moon_rule)
 
     faust = world.get_location("Magician Faust")
+
     world.set_rule(faust, Has("Vanishing Stone"))
+    faust_chests = [
+        "Tower of Flanvel - Chest after Faust Apparition in Save Room",
+        "Tower of Flanvel - Chest after Faust Battle (W)",
+        "Tower of Flanvel - Chest after Faust Battle (E Upper)",
+        "Tower of Flanvel - Chest after Faust Battle (E Lower)"
+    ]
+    for name in faust_chests:
+        loc = world.get_location(name)
+        world.set_rule(loc, CanReachLocation("Magician Faust"))
 
 
 def set_goods_rules(world: LegendOfDragoonWorld):
@@ -343,10 +386,10 @@ def set_chapter_one_addition_unlock_rules(world):
     world.set_rule(dart_burning_rush, Has("Kongol 1"))
     world.set_rule(dart_crush_dance, Has("Dragoon Doel"))
     world.set_rule(rose_more_more, Has("Dragoon Doel"))
-    world.set_rule(lavitz_spinning_cane, Has("Axe from the Shack"))
+    world.set_rule(lavitz_spinning_cane, Has("Urobolus"))
     world.set_rule(lavitz_rod_typhoon, Has("Kongol 1"))
     world.set_rule(lavitz_gust_of_wind_dance, Has("Shirley"))
-    world.set_rule(albert_spinning_cane, Has("Axe from the Shack"))
+    world.set_rule(albert_spinning_cane, Has("Urobolus"))
     world.set_rule(albert_rod_typhoon, Has("Kongol 1"))
     world.set_rule(albert_gust_of_wind_dance, Has("Shirley"))
     world.set_rule(haschel_ferry_of_styx, Has("Dragoon Doel"))
@@ -442,17 +485,16 @@ def set_addition_level_rules(world: LegendOfDragoonWorld) -> None:
                 level_rule = has_addition
                 goal = world.options.lod_completion_condition
 
-                match level:
-                    case 2:  # level 3
-                        level_rule = Has("Fruegel 2")
-                    case 3:  # level 4
-                        if goal < CompletionCondition.option_chapter_2:
-                            continue
-                        level_rule = Has("Lenus 1")
-                    case 4:  # level 5
-                        if goal < CompletionCondition.option_chapter_3:
-                            continue
-                        level_rule = Has("Grand Jewel")
+                if level == 2:  # level 3
+                    level_rule = Has("Fruegel 2")
+                elif level == 3:  # level 4
+                    if goal < CompletionCondition.option_chapter_2:
+                        continue
+                    level_rule = Has("Lenus 1")
+                elif level == 4:  # level 5
+                    if goal < CompletionCondition.option_chapter_3:
+                        continue
+                    level_rule = Has("Grand Jewel")
 
                 loc = world.get_location(f"{character} - {addition} Level {level + 1}")
                 world.set_rule(loc, has_addition & level_rule)
