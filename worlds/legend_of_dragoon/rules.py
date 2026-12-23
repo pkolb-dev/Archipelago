@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from rule_builder.rules import Has, HasAll, CanReachLocation
+from rule_builder.rules import Has, HasAll, CanReachLocation, CanReachRegion
 from .loc.additions import all_character_unlocks_table
-from .locations import get_locations_by_category_with_ids
+from .loc.magic import all_character_magic_unlocks_table
 from .options import CompletionCondition, AdditionRandomization
 from .regions import visualize_world
 
@@ -151,7 +151,7 @@ def set_chapter_four_entrance_rules(world):
     world.set_rule(divine_tree_to_moon_that_never_sets, HasAll("Imago"))
 
 
-def set_addition_entrance_rules(world) -> None:
+def set_addition_entrance_rules(world: LegendOfDragoonWorld) -> None:
     dart_additions = world.get_entrance("Menu to Dart Additions")
     lavitz_additions = world.get_entrance("Menu to Lavitz Additions")
     rose_additions = world.get_entrance("Menu to Rose Additions")
@@ -200,7 +200,7 @@ def set_all_entrance_rules(world: LegendOfDragoonWorld) -> None:
     set_spell_entrance_rules(world)
 
 
-def set_chapter_one_rules(world):
+def set_chapter_one_rules(world: LegendOfDragoonWorld):
     # TODO: UNCOMMENT WHEN GOLD CHESTS IMPLEMENTED
     # shana_chest_1 = world.get_location("Hellena - Chest in Shana Tower East Cell")
     # shana_chest_2 = world.get_location("Hellena - Chest in Shana Tower West Cell")
@@ -244,17 +244,19 @@ def set_chapter_one_rules(world):
     lloyd_1_event = world.get_location("Lose to Lloyd")
     world.set_rule(lloyd_1_event, HasAll("Shirley", "Dart"))
 
-    for name, loc_id in get_locations_by_category_with_ids("Black Castle").items():
+    for name, loc_id in world.get_locations_by_category_with_ids("Black Castle").items():
         non_magic_oil_names = [
             "Black Castle - Chest in Guardroom",
             "Black Castle - Chest by Front Gate (E)",
             "Black Castle - Chest by Front Gate (W)",
         ]
-        loc = world.get_location(name)
+
         if name in non_magic_oil_names:
             continue
 
+        loc = world.get_location(name)
         world.set_rule(loc, Has("Magic Oil"))
+
     kongol_2 = world.get_location("Kongol 2")
     kongol_2_event = world.get_location("Defeat Kongol 2")
     world.set_rule(kongol_2,
@@ -268,7 +270,7 @@ def set_chapter_one_rules(world):
     world.set_rule(doel_event, Has("Kongol 2"))
 
 
-def set_chapter_two_rules(world):
+def set_chapter_two_rules(world: LegendOfDragoonWorld):
     goal = world.options.lod_completion_condition
     if goal == CompletionCondition.option_chapter_1:
         return
@@ -287,13 +289,13 @@ def set_chapter_two_rules(world):
     world.set_rule(lenus_1, HasAll("Gehrich", "Pass for Valley"))
 
 
-def set_chapter_three_rules(world):
+def set_chapter_three_rules(world: LegendOfDragoonWorld):
     goal = world.options.lod_completion_condition
     if goal == CompletionCondition.option_chapter_1 or goal == CompletionCondition.option_chapter_2:
         return
 
 
-def set_chapter_four_rules(world):
+def set_chapter_four_rules(world: LegendOfDragoonWorld):
     goal = world.options.lod_completion_condition
     if goal != CompletionCondition.option_chapter_4:
         return
@@ -301,7 +303,7 @@ def set_chapter_four_rules(world):
     k_s_v = world.get_location("Kubila, Vector, and Selebus")
     world.set_rule(k_s_v, HasAll("Law Making License", "Law Launching License"))
 
-    for name, loc_id in get_locations_by_category_with_ids("Moon That Never Sets").items():
+    for name, loc_id in world.get_locations_by_category_with_ids("Moon That Never Sets").items():
         accessible_loc_names = [
             "Moon That Never Sets - Chest by Tree in Grassland",
         ]
@@ -348,6 +350,7 @@ def set_all_location_rules(world: LegendOfDragoonWorld) -> None:
     set_goods_rules(world)
     set_addition_unlock_rules(world)
     set_addition_level_rules(world)
+    set_magic_level_rules(world)
 
 
 def set_completion_condition(world: LegendOfDragoonWorld) -> None:
@@ -476,14 +479,40 @@ def set_chapter_four_addition_unlock_rules(world):
                               "Grand Jewel"))
 
 
+def set_magic_level_rules(world: LegendOfDragoonWorld) -> None:
+    goal = world.options.lod_completion_condition
+    for character, magic in all_character_magic_unlocks_table.items():
+        if character == "Lloyd" and not world.options.enable_lloyd:
+            continue
+        level_rule = CanReachRegion(f"{character} Spells")
+        for level in range(2, 5):
+            if level == 2:
+                level_rule = Has("Fruegel 2")
+            elif level == 3:
+                if goal < CompletionCondition.option_chapter_2:
+                    continue
+                level_rule = Has("Lenus 1")
+            elif level == 4:
+                if goal < CompletionCondition.option_chapter_3:
+                    continue
+                level_rule = Has("Grand Jewel")
+            elif level == 5:
+                if goal < CompletionCondition.option_chapter_3:
+                    continue
+                level_rule = Has("Divine Dragon")
+
+            loc = world.get_location(f"{character} - Magic Level {level} Unlock")
+            world.set_rule(loc, level_rule)
+
+
 def set_addition_level_rules(world: LegendOfDragoonWorld) -> None:
+    goal = world.options.lod_completion_condition
     for character, additions in all_character_unlocks_table.items():
         for addition in additions:
             for level in range(1, 5):
                 has_addition = Has(f"{character} {addition}") | Has(f"{character} Progressive Addition",
                                                                     count=list(additions).index(addition) + 1)
                 level_rule = has_addition
-                goal = world.options.lod_completion_condition
 
                 if level == 2:  # level 3
                     level_rule = Has("Fruegel 2")

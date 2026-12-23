@@ -1,10 +1,12 @@
-from typing import Mapping, Any
+from typing import Mapping, Any, Dict
 
+from BaseClasses import MultiWorld
 from Options import OptionError
 from rule_builder.cached_world import CachedRuleBuilderWorld
 from . import items, locations, regions, rules, web_world, options as lod_options
 from .game_id import lod_name
 from .item.item_data import LegendOfDragoonItem
+from .loc.location_data import LegendOfDragoonLocationData
 
 
 class LegendOfDragoonWorld(CachedRuleBuilderWorld):
@@ -25,6 +27,10 @@ class LegendOfDragoonWorld(CachedRuleBuilderWorld):
 
     location_name_to_id = locations.LOCATION_NAME_TO_ID
     item_name_to_id = items.ITEM_NAME_TO_ID
+
+    def __init__(self, multiworld: MultiWorld, player: int):
+        super().__init__(multiworld, player)
+        self.dynamic_location_table: Dict[str, LegendOfDragoonLocationData] = {}
 
     origin_region_name = "Menu"
 
@@ -59,6 +65,13 @@ class LegendOfDragoonWorld(CachedRuleBuilderWorld):
             "default_shop_slots": self.options.default_shop_slots.value,
             "missable_shop_slots": self.options.missable_shop_slots.value,
         }
+
+    def get_locations_by_category(self, location_category: str) -> Dict[str, LegendOfDragoonLocationData]:
+        return {name: data for name, data in self.dynamic_location_table.items() if data.category == location_category}
+
+    def get_locations_by_category_with_ids(self, location_category: str) -> Dict[str, int | None]:
+        locs: Dict[str, LegendOfDragoonLocationData] = self.get_locations_by_category(location_category)
+        return {location_name: locs[location_name].code for location_name in locs}
 
     def generate_early(self) -> None:
         if self.options.enable_lloyd:
