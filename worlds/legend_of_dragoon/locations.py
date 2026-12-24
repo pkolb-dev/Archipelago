@@ -8,7 +8,6 @@ from worlds.legend_of_dragoon.loc.additions import all_addition_locations_table,
     all_character_unlocks_table
 from worlds.legend_of_dragoon.loc.chests import all_chests_table
 from worlds.legend_of_dragoon.loc.enemies import enemy_table
-from worlds.legend_of_dragoon.loc.events import events_table
 from worlds.legend_of_dragoon.loc.location_data import LegendOfDragoonLocationData, LegendOfDragoonLocation
 from worlds.legend_of_dragoon.loc.shops import all_shops_table, get_all_shops
 from .item.item_data import LegendOfDragoonItem
@@ -22,7 +21,6 @@ if TYPE_CHECKING:
 all_location_table: Dict[str, LegendOfDragoonLocationData] = {
     **all_addition_locations_table,
     **all_chests_table,
-    **events_table,
     **enemy_table,
     **goods_location_table,
     **all_shops_table,
@@ -127,7 +125,6 @@ def setup_addition_locations(world):
 
 def create_all_locations(world: LegendOfDragoonWorld) -> None:
     world.dynamic_location_table.update(**enemy_table,
-                                        **events_table,
                                         **all_chests_table,
                                         **goods_location_table
                                         )
