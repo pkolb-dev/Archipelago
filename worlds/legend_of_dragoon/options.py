@@ -112,16 +112,6 @@ class AllowRepeatConsumables(Toggle):
     default = True
 
 
-class DragoonMagicLocations(Range):
-    """
-    Number of magic locations to include in the playthrough.
-    """
-    display_name = "Dragoon Magic Locations"
-    default = 2
-    range_end = 4
-    range_start = 1
-
-
 class EnableLloyd(Toggle):
     """
     Allow Lloyd to be part of the multiworld
@@ -195,7 +185,6 @@ class LegendOfDragoonOptions(PerGameCommonOptions):
     maximum_shop_price: MaximumShopPrice
     default_shop_slots: DefaultShopSlots
     missable_shop_slots: MissableShopSlots
-    magic_slots: DragoonMagicLocations
     starting_character: StartingCharacter
     enable_lloyd: EnableLloyd
     include_faust: IncludeFaust
@@ -212,10 +201,10 @@ option_groups = [
     OptionGroup("Rando Options", [
         AllowRepeatConsumables,
         DeathLink,
+        EnableLloyd,
     ], False),
     OptionGroup("Dragoon Magic Settings", [
         DragoonMagicRandomization,
-        DragoonMagicLocations,
     ], False),
     OptionGroup("Shopsanity", [
         Shopsanity,
