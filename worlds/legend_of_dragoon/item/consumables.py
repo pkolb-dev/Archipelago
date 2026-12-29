@@ -32,7 +32,7 @@ consumables_table: Dict[str, LegendOfDragoonItemData] = {
     "Night Raid": LegendOfDragoonItemData(ItemCategory.CONSUMABLE, 108_00026, IC.filler),
     "Pellet": LegendOfDragoonItemData(ItemCategory.CONSUMABLE, 108_00027, IC.filler),
     "Psyche Bomb": LegendOfDragoonItemData(ItemCategory.CONSUMABLE, 108_00028, IC.useful),
-    "Psyche Bomb X": LegendOfDragoonItemData(ItemCategory.CONSUMABLE, 108_00029, IC.progression),
+    "Psyche Bomb X": LegendOfDragoonItemData(ItemCategory.CONSUMABLE, 108_00029, IC.useful),
     "Rave Twister": LegendOfDragoonItemData(ItemCategory.CONSUMABLE, 108_00030, IC.filler),
     "Spark Net": LegendOfDragoonItemData(ItemCategory.CONSUMABLE, 108_00031, IC.filler),
     "Spear Frost": LegendOfDragoonItemData(ItemCategory.CONSUMABLE, 108_00032, IC.filler),

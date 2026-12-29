@@ -1,15 +1,12 @@
-from typing import Mapping, Any
+from typing import Mapping, Any, Dict
 
-import Utils
-from BaseClasses import CollectionState, MultiWorld
+from BaseClasses import MultiWorld
+from Options import OptionError
 from rule_builder.cached_world import CachedRuleBuilderWorld
-from worlds.AutoWorld import World
 from . import items, locations, regions, rules, web_world, options as lod_options
 from .game_id import lod_name
-from .item.additions import dart_additions_table, lavitz_additions_table, rose_additions_table, haschel_additions_table, \
-    albert_additions_table, meru_additions_table, kongol_additions_table
 from .item.item_data import LegendOfDragoonItem
-from .options import CompletionCondition
+from .loc.location_data import LegendOfDragoonLocationData
 
 
 class LegendOfDragoonWorld(CachedRuleBuilderWorld):
@@ -30,6 +27,10 @@ class LegendOfDragoonWorld(CachedRuleBuilderWorld):
 
     location_name_to_id = locations.LOCATION_NAME_TO_ID
     item_name_to_id = items.ITEM_NAME_TO_ID
+
+    def __init__(self, multiworld: MultiWorld, player: int):
+        super().__init__(multiworld, player)
+        self.dynamic_location_table: Dict[str, LegendOfDragoonLocationData] = {}
 
     origin_region_name = "Menu"
 
@@ -61,43 +62,22 @@ class LegendOfDragoonWorld(CachedRuleBuilderWorld):
             "minimum_shop_price": self.options.minimum_shop_price.value,
             "allow_repeat_consumables": self.options.allow_repeat_consumables.value,
             "death_link": self.options.death_link.value,
-            "bale_equipment_shop_slots": self.options.bale_equipment_shop_slots.value,
-            "serdio_item_shop_slots": self.options.serdio_item_shop_slots.value,
-            "lohan_equipment_shop_slots": self.options.lohan_equipment_shop_slots.value,
-            "lohan_item_shop_slots": self.options.lohan_item_shop_slots.value,
-            "kazas_equipment_shop_slots": self.options.kazas_equipment_shop_slots.value,
-            "kazas_fort_item_shop_slots": self.options.kazas_fort_item_shop_slots.value,
-            "fletz_equipment_shop_slots": self.options.fletz_equipment_shop_slots.value,
-            "fletz_item_shop_slots": self.options.fletz_item_shop_slots.value,
-            "donau_equipment_shop_slots": self.options.donau_equipment_shop_slots.value,
-            "donau_item_shop_slots": self.options.donau_item_shop_slots.value,
-            "queen_fury_equipment_shop_slots": self.options.queen_fury_equipment_shop_slots.value,
-            "queen_fury_item_shop_slots": self.options.queen_fury_item_shop_slots.value,
-            "fueno_equipment_shop_slots": self.options.fueno_equipment_shop_slots.value,
-            "fueno_item_shop_slots": self.options.fueno_item_shop_slots.value,
-            "furni_equipment_shop_slots": self.options.furni_equipment_shop_slots.value,
-            "furni_item_shop_slots": self.options.furni_item_shop_slots.value,
-            "deningrad_equipment_shop_slots": self.options.deningrad_equipment_shop_slots.value,
-            "deningrad_item_shop_slots": self.options.deningrad_item_shop_slots.value,
-            "wingly_forest_equipment_shop_slots": self.options.wingly_forest_equipment_shop_slots.value,
-            "wingly_forest_item_shop_slots": self.options.wingly_forest_item_shop_slots.value,
-            "vellweb_equipment_shop_slots": self.options.vellweb_equipment_shop_slots.value,
-            "vellweb_item_shop_slots": self.options.vellweb_item_shop_slots.value,
-            "ulara_equipment_shop_slots": self.options.ulara_equipment_shop_slots.value,
-            "ulara_item_shop_slots": self.options.ulara_item_shop_slots.value,
-            "rouge_equipment_shop_slots": self.options.rouge_equipment_shop_slots.value,
-            "rouge_item_shop_slots": self.options.rouge_item_shop_slots.value,
-            "moon_equipment_shop_slots": self.options.moon_equipment_shop_slots.value,
-            "moon_item_shop_slots": self.options.moon_item_shop_slots.value,
-            "hellena_01_item_shop_slots": self.options.hellena_01_item_shop_slots.value,
-            "kashua_equipment_shop_slots": self.options.kashua_equipment_shop_slots.value,
-            "kashua_item_shop_slots": self.options.kashua_item_shop_slots.value,
-            "fletz_accessory_shop_slots": self.options.fletz_accessory_shop_slots.value,
-            "forest_item_shop_slots": self.options.forest_item_shop_slots.value,
-            "kazas_fort_equipment_shop_slots": self.options.kazas_fort_equipment_shop_slots.value,
-            "volcano_item_shop_slots": self.options.volcano_item_shop_slots.value,
-            "zenebatos_equipment_shop_slots": self.options.zenebatos_equipment_shop_slots.value,
-            "zenebatos_item_shop_slots": self.options.zenebatos_item_shop_slots.value,
-            "hellena_02_item_shop_slots": self.options.hellena_02_item_shop_slots.value,
-            "black_castle_item_shop_slots": self.options.black_castle_item_shop_slots.value,
+            "default_shop_slots": self.options.default_shop_slots.value,
+            "missable_shop_slots": self.options.missable_shop_slots.value,
         }
+
+    def get_locations_by_category(self, location_category: str) -> Dict[str, LegendOfDragoonLocationData]:
+        return {name: data for name, data in self.dynamic_location_table.items() if data.category == location_category}
+
+    def get_locations_by_category_with_ids(self, location_category: str) -> Dict[str, int | None]:
+        locs: Dict[str, LegendOfDragoonLocationData] = self.get_locations_by_category(location_category)
+        return {location_name: locs[location_name].code for location_name in locs}
+
+    def generate_early(self) -> None:
+        if self.options.enable_lloyd:
+            return
+
+        if self.options.starting_character == lod_options.StartingCharacter.option_lloyd:
+            self.options.starting_character.value = lod_options.StartingCharacter.default
+            # uncomment when we can detect rando option value
+            # raise OptionError(f"{self.player_name}: Cannot pick Lloyd as starting character if not enabled")

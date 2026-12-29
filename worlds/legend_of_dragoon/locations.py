@@ -2,51 +2,34 @@ from __future__ import annotations
 
 from typing import Dict, TYPE_CHECKING
 
+from BaseClasses import LocationProgressType
 from worlds.legend_of_dragoon.loc.additions import all_addition_locations_table, chapter_one_addition_unlock_table, \
-    chapter_two_addition_unlock_table, chapter_three_addition_unlock_table, chapter_four_addition_unlock_table
-from worlds.legend_of_dragoon.loc.chests import chests_table
+    chapter_two_addition_unlock_table, chapter_three_addition_unlock_table, chapter_four_addition_unlock_table, \
+    all_character_unlocks_table
+from worlds.legend_of_dragoon.loc.chests import all_chests_table
 from worlds.legend_of_dragoon.loc.enemies import enemy_table
-from worlds.legend_of_dragoon.loc.events import events_table
 from worlds.legend_of_dragoon.loc.location_data import LegendOfDragoonLocationData, LegendOfDragoonLocation
-from worlds.legend_of_dragoon.loc.shops import shop_table, get_all_shops
+from worlds.legend_of_dragoon.loc.shops import all_shops_table, get_all_shops
 from .item.item_data import LegendOfDragoonItem
 from .loc.goods import goods_location_table
 from .loc.magic import all_magic_locations_table, all_character_magic_unlocks_table
-from .options import CompletionCondition, AdditionRandomization
-
-import re
+from .options import CompletionCondition
 
 if TYPE_CHECKING:
     from .world import LegendOfDragoonWorld
 
 all_location_table: Dict[str, LegendOfDragoonLocationData] = {
     **all_addition_locations_table,
-    **chests_table,
-    **events_table,
+    **all_chests_table,
     **enemy_table,
     **goods_location_table,
-    **get_all_shops(),
+    **all_shops_table,
     **all_magic_locations_table,
-}
-
-dynamic_location_table: Dict[str, LegendOfDragoonLocationData] = {
-    **enemy_table,
-    **events_table,
-    **chests_table,
 }
 
 
 def get_location_names_with_ids(location_names: list[str]) -> dict[str, int | None]:
     return {location_name: LOCATION_NAME_TO_ID[location_name] for location_name in location_names}
-
-
-def get_locations_by_category(location_category: str) -> Dict[str, LegendOfDragoonLocationData]:
-    return {name: data for name, data in dynamic_location_table.items() if data.category == location_category}
-
-
-def get_locations_by_category_with_ids(location_category: str) -> Dict[str, int | None]:
-    locs: Dict[str, LegendOfDragoonLocationData] = get_locations_by_category(location_category)
-    return {location_name: locs[location_name].code for location_name in locs}
 
 
 def get_locations_by_category_in_chapter(category, table):
@@ -86,7 +69,7 @@ def setup_chapter_four(world):
     setup_chapter_four_events(world)
 
 
-def setup_addition_locations(world):
+def setup_addition_unlock_locations(world) -> None:
     # add guards
     chapter_tables = {
         1: chapter_one_addition_unlock_table,
@@ -95,12 +78,12 @@ def setup_addition_locations(world):
         4: chapter_four_addition_unlock_table,
     }
 
-    regex = r"^([\S]*) - ((\S* *)*)(?: Unlock)"
-
     for chapter, table in chapter_tables.items():
-        categories = {data.category for data in table.values()}
+        categories: Dict[str, str] = {}
+        for data in table.values():
+            categories[data.category] = ""
 
-        for category in categories:
+        for category in categories.keys():
             if chapter == 2 and world.options.lod_completion_condition == CompletionCondition.option_chapter_1:
                 continue
             if chapter == 3 and world.options.lod_completion_condition in [CompletionCondition.option_chapter_1,
@@ -111,20 +94,40 @@ def setup_addition_locations(world):
             region = world.get_region(f"{category} Additions")
             locations = get_locations_by_category_in_chapter(category, table)
 
-            if world.options.addition_randomizer == AdditionRandomization.option_off:
-                for location in locations:
-                    match = re.search(regex, location)
-                    if match:
-                        event_item = f"{match.group(1)} {match.group(2)}".strip()
-                        region.add_event(location, event_item,
-                                         location_type=LegendOfDragoonLocation,
-                                         item_type=LegendOfDragoonItem)
-            else:
-                region.add_locations(locations, LegendOfDragoonLocation)
-    pass
+            region.add_locations(locations, LegendOfDragoonLocation)
+
+
+def setup_addition_mastery_locations(world) -> None:
+    for character, additions in all_character_unlocks_table.items():
+        if character in ["Shana", "Miranda"]:
+            continue
+        region = world.get_region(f"{character} Additions")
+
+        locations = {}
+        for loc, data in all_addition_locations_table.items():
+            if character not in loc or "Level" not in loc:
+                continue
+
+            goal = world.options.lod_completion_condition
+            if "Level 4" in loc and goal < CompletionCondition.option_chapter_2:
+                continue
+            elif "Level 5" in loc and goal < CompletionCondition.option_chapter_3:
+                continue
+
+            locations.update({loc: data.code})
+        region.add_locations(locations, LegendOfDragoonLocation)
+
+
+def setup_addition_locations(world):
+    setup_addition_unlock_locations(world)
+    setup_addition_mastery_locations(world)
 
 
 def create_all_locations(world: LegendOfDragoonWorld) -> None:
+    world.dynamic_location_table.update(**enemy_table,
+                                        **all_chests_table,
+                                        **goods_location_table
+                                        )
     create_regular_locations(world)
     # create_events(world) - unused atm
 
@@ -141,113 +144,31 @@ def create_regular_locations(world: LegendOfDragoonWorld) -> None:
     configure_magicsanity(world)
 
 
-def create_magic_location(number_of_slots: int, character_key: str) -> None:
-    character_data: Dict[str, LegendOfDragoonLocationData] = all_character_magic_unlocks_table[character_key]
-
-    for number in range(number_of_slots):
-        # locations start from level 1
-        location_key = f"{character_key} - Magic Level {number + 2} Unlock"
-        location_data = character_data.get(location_key)
-        if location_data is None:
-            continue
-        dynamic_location_table[location_key] = location_data
-
-
 def configure_magicsanity(world: LegendOfDragoonWorld) -> None:
-    create_magic_location(world.options.dart_magic_slots.value, "Dart")
-    create_magic_location(world.options.dart_magic_slots.value, "Lavitz")
-    create_magic_location(world.options.dart_magic_slots.value, "Shana")
-    create_magic_location(world.options.dart_magic_slots.value, "Rose")
-    create_magic_location(world.options.dart_magic_slots.value, "Haschel")
-    create_magic_location(world.options.dart_magic_slots.value, "Albert")
-    create_magic_location(world.options.dart_magic_slots.value, "Meru")
-    create_magic_location(world.options.dart_magic_slots.value, "Kongol")
-    create_magic_location(world.options.dart_magic_slots.value, "Miranda")
+    for character, locations in all_character_magic_unlocks_table.items():
+        if character == "Lloyd" and not world.options.enable_lloyd:
+            continue
 
-    dart_spells = world.get_region("Dart Spells")
-    lavitz_spells = world.get_region("Lavitz Spells")
-    shana_spells = world.get_region("Shana Spells")
-    rose_spells = world.get_region("Rose Spells")
-    haschel_spells = world.get_region("Haschel Spells")
-    albert_spells = world.get_region("Albert Spells")
+        region = world.get_region(f"{character} Spells")
 
-    dart_spells.add_locations(get_locations_by_category_with_ids("Dart"))
-    lavitz_spells.add_locations(get_locations_by_category_with_ids("Lavitz"))
-    shana_spells.add_locations(get_locations_by_category_with_ids("Shana"))
-    rose_spells.add_locations(get_locations_by_category_with_ids("Rose"))
-    haschel_spells.add_locations(get_locations_by_category_with_ids("Haschel"))
-    albert_spells.add_locations(get_locations_by_category_with_ids("Albert"))
-
-    if world.options.lod_completion_condition == CompletionCondition.option_chapter_1:
-        return
-
-    meru_spells = world.get_region("Meru Spells")
-    kongol_spells = world.get_region("Kongol Spells")
-
-    meru_spells.add_locations(get_locations_by_category_with_ids("Meru"))
-    kongol_spells.add_locations(get_locations_by_category_with_ids("Kongol"))
-
-    if world.options.lod_completion_condition == CompletionCondition.option_chapter_2:
-        return
-
-    miranda_spells = world.get_region("Miranda Spells")
-    miranda_spells.add_locations(get_locations_by_category_with_ids("Miranda"))
+        locations_to_add = {}
+        for loc, data in locations.items():
+            goal = world.options.lod_completion_condition
+            if "Level 3" in loc and goal < CompletionCondition.option_chapter_2:
+                continue
+            elif "Level 5" in loc or "Level 4" in loc and goal < CompletionCondition.option_chapter_3:
+                continue
+            locations_to_add.update({loc: data.code})
+        region.add_locations(locations_to_add, LegendOfDragoonLocation)
 
 
 def configure_shopsanity(world: LegendOfDragoonWorld) -> None:
     if not world.options.enable_shopsanity.value:
         return
-    # now we go through each shop and add the number of locations per options.
-    create_shop_location(world.options.bale_equipment_shop_slots.value, "Bale Equipment Shop")
-    create_shop_location(world.options.serdio_item_shop_slots.value, "Bale Item Shop")
-    create_shop_location(world.options.lohan_equipment_shop_slots.value, "Lohan Equipment Shop")
-    create_shop_location(world.options.lohan_item_shop_slots.value, "Lohan Item Shop")
-    create_shop_location(world.options.kazas_equipment_shop_slots.value, "Kazas Equipment Shop")
-    create_shop_location(world.options.kazas_fort_item_shop_slots.value, "Kazas Fort Item Shop")
-    create_shop_location(world.options.fletz_equipment_shop_slots.value, "Fletz Equipment Shop")
-    create_shop_location(world.options.fletz_item_shop_slots.value, "Fletz Item Shop")
-    create_shop_location(world.options.donau_equipment_shop_slots.value, "Donau Equipment Shop")
-    create_shop_location(world.options.donau_item_shop_slots.value, "Donau Item Shop")
-    create_shop_location(world.options.queen_fury_equipment_shop_slots.value, "Queen Fury Equipment Shop")
-    create_shop_location(world.options.queen_fury_item_shop_slots.value, "Queen Fury Item Shop")
-    create_shop_location(world.options.fueno_equipment_shop_slots.value, "Fueno Equipment Shop")
-    create_shop_location(world.options.fueno_item_shop_slots.value, "Fueno Item Shop")
-    create_shop_location(world.options.furni_equipment_shop_slots.value, "Furni Equipment Shop")
-    create_shop_location(world.options.furni_item_shop_slots.value, "Furni Item Shop")
-    create_shop_location(world.options.deningrad_equipment_shop_slots.value, "Deningrad Equipment Shop")
-    create_shop_location(world.options.deningrad_item_shop_slots.value, "Deningrad Item Shop")
-    create_shop_location(world.options.wingly_forest_equipment_shop_slots.value, "Wingly Forest Equipment Shop")
-    create_shop_location(world.options.wingly_forest_item_shop_slots.value, "Wingly Forest Item Shop")
-    create_shop_location(world.options.vellweb_equipment_shop_slots.value, "Vellweb Equipment Shop")
-    create_shop_location(world.options.vellweb_item_shop_slots.value, "Vellweb Item Shop")
-    create_shop_location(world.options.ulara_equipment_shop_slots.value, "Ulara Equipment Shop")
-    create_shop_location(world.options.ulara_item_shop_slots.value, "Ulara Item Shop")
-    create_shop_location(world.options.rouge_equipment_shop_slots.value, "Rouge Equipment Shop")
-    create_shop_location(world.options.rouge_item_shop_slots.value, "Rouge Item Shop")
-    create_shop_location(world.options.moon_equipment_shop_slots.value, "Moon Equipment Shop")
-    create_shop_location(world.options.moon_item_shop_slots.value, "Moon Item Shop")
-    create_shop_location(world.options.hellena_01_item_shop_slots.value, "Hellena 01 Item Shop")
-    create_shop_location(world.options.kashua_equipment_shop_slots.value, "Kashua Equipment Shop")
-    create_shop_location(world.options.kashua_item_shop_slots.value, "Kashua Item Shop")
-    create_shop_location(world.options.fletz_accessory_shop_slots.value, "Fletz Accessory Shop")
-    create_shop_location(world.options.forest_item_shop_slots.value, "Forest Item Shop")
-    create_shop_location(world.options.kazas_fort_equipment_shop_slots.value, "Kazas Fort Equipment Shop")
-    create_shop_location(world.options.volcano_item_shop_slots.value, "Volcano Item Shop")
-    create_shop_location(world.options.zenebatos_equipment_shop_slots.value, "Zenebatos Equipment Shop")
-    create_shop_location(world.options.zenebatos_item_shop_slots.value, "Zenebatos Item Shop")
-    create_shop_location(world.options.hellena_02_item_shop_slots.value, "Hellena 02 Item Shop")
-    create_shop_location(world.options.black_castle_item_shop_slots.value, "Black Castle Item Shop")
-
-
-def create_shop_location(number_of_slots: int, key: str) -> None:
-    base_data = shop_table[key]
-    if base_data.code is None:
-        return
-
-    for number in range(number_of_slots):
-        complete_name = key + " - Slot " + str(number + 1)
-        updated_data = LegendOfDragoonLocationData(base_data.category, base_data.code + number + 1, base_data.type)
-        dynamic_location_table[complete_name] = updated_data
+    default_slots = world.options.default_shop_slots.value
+    missable_slots = world.options.missable_shop_slots.value
+    shops = get_all_shops(default_slots, missable_slots)
+    world.dynamic_location_table.update(shops)
 
 
 def create_chapter_one_locations(world):
@@ -268,24 +189,35 @@ def create_chapter_one_locations(world):
     black_castle = world.get_region("Black Castle")
     black_castle_throne_room = world.get_region("Black Castle Throne Room")
 
-    seles.add_locations(get_locations_by_category_with_ids("Seles"), LegendOfDragoonLocation)
-    forest.add_locations(get_locations_by_category_with_ids("Forest"), LegendOfDragoonLocation)
-    prairie.add_locations(get_locations_by_category_with_ids("Prairie"), LegendOfDragoonLocation)
-    limestone_cave.add_locations(get_locations_by_category_with_ids("Limestone Cave"), LegendOfDragoonLocation)
-    bale.add_locations(get_locations_by_category_with_ids("Bale"), LegendOfDragoonLocation)
-    hoax.add_locations(get_locations_by_category_with_ids("Hoax"), LegendOfDragoonLocation)
-    marshland.add_locations(get_locations_by_category_with_ids("Marshland"), LegendOfDragoonLocation)
-    lohan.add_locations(get_locations_by_category_with_ids("Lohan"), LegendOfDragoonLocation)
-    shrine_of_shirley.add_locations(get_locations_by_category_with_ids("Shrine of Shirley"), LegendOfDragoonLocation)
-    dragons_nest.add_locations(get_locations_by_category_with_ids("Dragon's Nest"), LegendOfDragoonLocation)
-    kazas.add_locations(get_locations_by_category_with_ids("Kazas"), LegendOfDragoonLocation)
-    black_castle.add_locations(get_locations_by_category_with_ids("Black Castle"), LegendOfDragoonLocation)
-    black_castle_throne_room.add_locations(get_locations_by_category_with_ids("Black Castle Throne Room"),
+    seles.add_locations(world.get_locations_by_category_with_ids("Seles"), LegendOfDragoonLocation)
+    forest.add_locations(world.get_locations_by_category_with_ids("Forest"), LegendOfDragoonLocation)
+    prairie.add_locations(world.get_locations_by_category_with_ids("Prairie"), LegendOfDragoonLocation)
+    limestone_cave.add_locations(world.get_locations_by_category_with_ids("Limestone Cave"), LegendOfDragoonLocation)
+    bale.add_locations(world.get_locations_by_category_with_ids("Bale"), LegendOfDragoonLocation)
+    hoax.add_locations(world.get_locations_by_category_with_ids("Hoax"), LegendOfDragoonLocation)
+    marshland.add_locations(world.get_locations_by_category_with_ids("Marshland"), LegendOfDragoonLocation)
+
+    shrine_of_shirley.add_locations(world.get_locations_by_category_with_ids("Shrine of Shirley"),
+                                    LegendOfDragoonLocation)
+    dragons_nest.add_locations(world.get_locations_by_category_with_ids("Dragon's Nest"), LegendOfDragoonLocation)
+    kazas.add_locations(world.get_locations_by_category_with_ids("Kazas"), LegendOfDragoonLocation)
+    black_castle.add_locations(world.get_locations_by_category_with_ids("Black Castle"), LegendOfDragoonLocation)
+    black_castle_throne_room.add_locations(world.get_locations_by_category_with_ids("Black Castle Throne Room"),
                                            LegendOfDragoonLocation)
 
-    hellena_prison_01.add_locations(get_locations_by_category_with_ids("Hellena 01"), LegendOfDragoonLocation)
-    hellena_prison_02.add_locations(get_locations_by_category_with_ids("Hellena 02"), LegendOfDragoonLocation)
-    volcano_villude.add_locations(get_locations_by_category_with_ids("Volcano Villude"), LegendOfDragoonLocation)
+    hellena_prison_01.add_locations(world.get_locations_by_category_with_ids("Hellena Prison 01"),
+                                    LegendOfDragoonLocation)
+    hellena_prison_02.add_locations(world.get_locations_by_category_with_ids("Hellena Prison 02"),
+                                    LegendOfDragoonLocation)
+    volcano_villude.add_locations(world.get_locations_by_category_with_ids("Volcano Villude"), LegendOfDragoonLocation)
+
+    lohan_locations = {}
+
+    for name, id in world.get_locations_by_category_with_ids("Lohan").items():
+        if name == "Gold Dragoon Spirit" and world.options.lod_completion_condition.value == CompletionCondition.option_chapter_1:
+            continue
+        lohan_locations.update({name: id})
+    lohan.add_locations(lohan_locations, LegendOfDragoonLocation)
 
 
 def create_chapter_two_locations(world):
@@ -300,18 +232,33 @@ def create_chapter_two_locations(world):
     lidiera = world.get_region("Lidiera")
     underwater_cavern = world.get_region("Underwater Cavern")
     fueno = world.get_region("Fueno")
-    fletz.add_locations(get_locations_by_category_with_ids("Fletz"), LegendOfDragoonLocation)
-    fletz_castle.add_locations(get_locations_by_category_with_ids("Fletz Castle"), LegendOfDragoonLocation)
-    barrens.add_locations(get_locations_by_category_with_ids("Barrens"), LegendOfDragoonLocation)
-    donau.add_locations(get_locations_by_category_with_ids("Donau"), LegendOfDragoonLocation)
-    valley_of_corrupted_gravity.add_locations(get_locations_by_category_with_ids("Valley of Corrupted Gravity"),
+    fletz.add_locations(world.get_locations_by_category_with_ids("Fletz"), LegendOfDragoonLocation)
+    fletz_castle.add_locations(world.get_locations_by_category_with_ids("Fletz Castle"), LegendOfDragoonLocation)
+    barrens.add_locations(world.get_locations_by_category_with_ids("Barrens"), LegendOfDragoonLocation)
+    donau.add_locations(world.get_locations_by_category_with_ids("Donau"), LegendOfDragoonLocation)
+    valley_of_corrupted_gravity.add_locations(world.get_locations_by_category_with_ids("Valley of Corrupted Gravity"),
                                               LegendOfDragoonLocation)
-    home_of_giganto.add_locations(get_locations_by_category_with_ids("Home of Giganto"), LegendOfDragoonLocation)
-    queen_fury.add_locations(get_locations_by_category_with_ids("Queen Fury"), LegendOfDragoonLocation)
-    phantom_ship.add_locations(get_locations_by_category_with_ids("Phantom Ship"), LegendOfDragoonLocation)
-    lidiera.add_locations(get_locations_by_category_with_ids("Lidiera"), LegendOfDragoonLocation)
-    underwater_cavern.add_locations(get_locations_by_category_with_ids("Underwater Cavern"), LegendOfDragoonLocation)
-    fueno.add_locations(get_locations_by_category_with_ids("Fueno"), LegendOfDragoonLocation)
+    home_of_giganto.add_locations(world.get_locations_by_category_with_ids("Home of Giganto"), LegendOfDragoonLocation)
+    queen_fury.add_locations(world.get_locations_by_category_with_ids("Queen Fury"), LegendOfDragoonLocation)
+    lidiera.add_locations(world.get_locations_by_category_with_ids("Lidiera"), LegendOfDragoonLocation)
+    underwater_cavern.add_locations(world.get_locations_by_category_with_ids("Underwater Cavern"),
+                                    LegendOfDragoonLocation)
+    fueno.add_locations(world.get_locations_by_category_with_ids("Fueno"), LegendOfDragoonLocation)
+
+    phantom_ship_locations = {}
+    for name, id in world.get_locations_by_category_with_ids("Phantom Ship").items():
+        loc = LegendOfDragoonLocation(world.player, name, LOCATION_NAME_TO_ID[name], phantom_ship)
+        if "Phantom Ship - Chest Puzzle Level 1" not in name:
+            phantom_ship.locations.append(loc)
+            continue
+
+        if world.options.include_ship_puzzle_chest:
+            phantom_ship_locations.update({name: id})
+        else:
+            loc.progress_type = LocationProgressType.EXCLUDED
+            phantom_ship.locations.append(loc)
+
+    phantom_ship.add_locations(phantom_ship_locations, LegendOfDragoonLocation)
 
 
 def create_chapter_three_locations(world):
@@ -328,19 +275,35 @@ def create_chapter_three_locations(world):
     fort_magrad = world.get_region("Fort Magrad")
     vellweb = world.get_region("Vellweb")
 
-    furni.add_locations(get_locations_by_category_with_ids("Furni"), LegendOfDragoonLocation)
-    evergreen_forest.add_locations(get_locations_by_category_with_ids("Evergreen Forest"), LegendOfDragoonLocation)
-    deningrad.add_locations(get_locations_by_category_with_ids("Deningrad"), LegendOfDragoonLocation)
-    neet.add_locations(get_locations_by_category_with_ids("Neet"), LegendOfDragoonLocation)
-    wingly_forest.add_locations(get_locations_by_category_with_ids("Wingly Forest"), LegendOfDragoonLocation)
-    forbidden_land.add_locations(get_locations_by_category_with_ids("Forbidden Land"), LegendOfDragoonLocation)
-    vellweb.add_locations(get_locations_by_category_with_ids("Vellweb"), LegendOfDragoonLocation)
-    mortal_dragon_mountain.add_locations(get_locations_by_category_with_ids("Mortal Dragon Mountain"),
+    furni.add_locations(world.get_locations_by_category_with_ids("Furni"), LegendOfDragoonLocation)
+    evergreen_forest.add_locations(world.get_locations_by_category_with_ids("Evergreen Forest"),
+                                   LegendOfDragoonLocation)
+    deningrad.add_locations(world.get_locations_by_category_with_ids("Deningrad"), LegendOfDragoonLocation)
+    neet.add_locations(world.get_locations_by_category_with_ids("Neet"), LegendOfDragoonLocation)
+    wingly_forest.add_locations(world.get_locations_by_category_with_ids("Wingly Forest"), LegendOfDragoonLocation)
+    forbidden_land.add_locations(world.get_locations_by_category_with_ids("Forbidden Land"), LegendOfDragoonLocation)
+    vellweb.add_locations(world.get_locations_by_category_with_ids("Vellweb"), LegendOfDragoonLocation)
+    mortal_dragon_mountain.add_locations(world.get_locations_by_category_with_ids("Mortal Dragon Mountain"),
                                          LegendOfDragoonLocation)
-    kashua_glacier.add_locations(get_locations_by_category_with_ids("Kashua Glacier"), LegendOfDragoonLocation)
-    tower_of_flanvel.add_locations(get_locations_by_category_with_ids("Tower of Flanvel"), LegendOfDragoonLocation)
-    snowfield.add_locations(get_locations_by_category_with_ids("Snowfield"), LegendOfDragoonLocation)
-    fort_magrad.add_locations(get_locations_by_category_with_ids("Fort Magrad"), LegendOfDragoonLocation)
+    kashua_glacier.add_locations(world.get_locations_by_category_with_ids("Kashua Glacier"), LegendOfDragoonLocation)
+
+    tower_of_flanvel_locations = {}
+    for name, id in world.get_locations_by_category_with_ids("Tower of Flanvel").items():
+        loc = LegendOfDragoonLocation(world.player, name, LOCATION_NAME_TO_ID[name], tower_of_flanvel)
+        if "Faust Battle" not in name:
+            tower_of_flanvel.locations.append(loc)
+            continue
+
+        if world.options.include_faust and world.options.lod_completion_condition.value == CompletionCondition.option_chapter_4:
+            tower_of_flanvel_locations.update({name: id})
+        else:
+            loc.progress_type = LocationProgressType.EXCLUDED
+            tower_of_flanvel.locations.append(loc)
+
+    tower_of_flanvel.add_locations(tower_of_flanvel_locations, LegendOfDragoonLocation)
+
+    snowfield.add_locations(world.get_locations_by_category_with_ids("Snowfield"), LegendOfDragoonLocation)
+    fort_magrad.add_locations(world.get_locations_by_category_with_ids("Fort Magrad"), LegendOfDragoonLocation)
 
 
 def create_chapter_four_locations(world):
@@ -353,14 +316,15 @@ def create_chapter_four_locations(world):
     divine_tree = world.get_region("Divine Tree")
     moon_that_never_sets = world.get_region("Moon That Never Sets")
 
-    death_frontier.add_locations(get_locations_by_category_with_ids("Death Frontier"), LegendOfDragoonLocation)
-    ulara.add_locations(get_locations_by_category_with_ids("Ulara"), LegendOfDragoonLocation)
-    rouge.add_locations(get_locations_by_category_with_ids("Rouge"), LegendOfDragoonLocation)
-    aglis.add_locations(get_locations_by_category_with_ids("Aglis"), LegendOfDragoonLocation)
-    zenebatos.add_locations(get_locations_by_category_with_ids("Zenebatos"), LegendOfDragoonLocation)
-    mayfil.add_locations(get_locations_by_category_with_ids("Mayfil"), LegendOfDragoonLocation)
-    divine_tree.add_locations(get_locations_by_category_with_ids("Divine Tree"), LegendOfDragoonLocation)
-    moon_that_never_sets.add_locations(get_locations_by_category_with_ids("Moon"), LegendOfDragoonLocation)
+    death_frontier.add_locations(world.get_locations_by_category_with_ids("Death Frontier"), LegendOfDragoonLocation)
+    ulara.add_locations(world.get_locations_by_category_with_ids("Ulara"), LegendOfDragoonLocation)
+    rouge.add_locations(world.get_locations_by_category_with_ids("Rouge"), LegendOfDragoonLocation)
+    aglis.add_locations(world.get_locations_by_category_with_ids("Aglis"), LegendOfDragoonLocation)
+    zenebatos.add_locations(world.get_locations_by_category_with_ids("Zenebatos"), LegendOfDragoonLocation)
+    mayfil.add_locations(world.get_locations_by_category_with_ids("Mayfil"), LegendOfDragoonLocation)
+    divine_tree.add_locations(world.get_locations_by_category_with_ids("Divine Tree"), LegendOfDragoonLocation)
+    moon_that_never_sets.add_locations(world.get_locations_by_category_with_ids("Moon That Never Sets"),
+                                       LegendOfDragoonLocation)
 
 
 def setup_chapter_one_events(world):
