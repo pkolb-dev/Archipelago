@@ -183,7 +183,7 @@ def connect_chapter_one_regions(world):
     kazas.connect(black_castle, "Kazas to Black Castle")
     black_castle.connect(kazas, "Black Castle to Kazas")
     black_castle.connect(black_castle_throne_room, "Black Castle to Black Castle Throne Room",
-                         HasAll("Blue Stone", "Yellow Stone", "Red Stone"))
+                         HasAll("Blue Stone", "Yellow Stone", "Red Stone", "Magic Oil", "Kongol 2"))
 
 
 def connect_chapter_two_regions(world):

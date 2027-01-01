@@ -77,7 +77,7 @@ def set_chapter_one_entrance_rules(world):
 
     dragons_nest_to_shrine_of_shirley = world.get_entrance("Dragon's Nest to Shrine of Shirley")
     world.set_rule(dragons_nest_to_shrine_of_shirley,
-                   HasAll("Life Water", "Water Bottle"))
+                   HasAll("Life Water", "Water Bottle", "Greham"))
 
     dragons_nest_to_lohan = world.get_entrance("Dragon's Nest to Lohan")
     world.set_rule(dragons_nest_to_lohan, Has("Greham"))
@@ -100,7 +100,7 @@ def set_chapter_two_entrance_rules(world):
     world.set_rule(donau_to_queen_fury, Has("Gehrich"))
 
     phantom_ship_to_lidiera = world.get_entrance("Phantom Ship to Lidiera")
-    world.set_rule(phantom_ship_to_lidiera, Has("Key to Ship"))
+    world.set_rule(phantom_ship_to_lidiera, HasAll("Key to Ship", "Ghost Commander"))
 
 
 def set_chapter_three_entrance_rules(world):
@@ -260,9 +260,9 @@ def set_chapter_one_rules(world: LegendOfDragoonWorld):
     kongol_2 = world.get_location("Kongol 2")
     kongol_2_event = world.get_location("Defeat Kongol 2")
     world.set_rule(kongol_2,
-                   HasAll("Red Stone", "Blue Stone", "Yellow Stone"))
+                   HasAll("Red Stone", "Blue Stone", "Yellow Stone", "Magic Oil"))
     world.set_rule(kongol_2_event,
-                   HasAll("Red Stone", "Blue Stone", "Yellow Stone"))
+                   HasAll("Red Stone", "Blue Stone", "Yellow Stone", "Magic Oil"))
 
     doel_event = world.get_location("Defeat Dragoon Doel")
     doel = world.get_location("Dragoon Doel")
